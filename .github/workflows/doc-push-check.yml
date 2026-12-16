@@ -1,0 +1,32 @@
+name: Documentation of pushed work
+# docs-kit 1.0.0: code and the documentation from docs/docs-kit.json → "required" go in one push.
+# Mode: warn (warn — yellow warning only, enforce — the check fails). Change "mode" in docs/docs-kit.json and rerun the installer.
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pushed-work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Self-test of the check
+        run: node --test scripts/doc-push-check.test.mjs || echo "::warning::doc-push-check self-test failed"
+      - name: Pushed commits carry their documentation
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            node scripts/doc-push-check.mjs --pr "$PR_BASE" "$PR_HEAD" || { echo "::warning::Документация не отправлена вместе с кодом (см. лог)"; exit 1; }
+          else
+            node scripts/doc-push-check.mjs --push "$BEFORE" "$GITHUB_SHA" "$GITHUB_REF" || { echo "::warning::Документация не отправлена вместе с кодом (см. лог)"; exit 1; }
+          fi

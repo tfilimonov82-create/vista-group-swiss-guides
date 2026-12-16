@@ -1,0 +1,6 @@
+{
+ "required": [
+  "docs/STATE.md"
+ ],
+ "mode": "warn"
+}
